@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dapur Cepat: Tantangan Burger</title>
+    <style>
+        :root {
+            --primary: #f39c12;
+            --secondary: #e67e22;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --success: #27ae60;
+            --danger: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fce4ec;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: var(--light);
+            border-radius: 10px;
+        }
+
+        .stat {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--dark);
+        }
+
+        #order-display {
+            background: #fff9c4;
+            padding: 15px;
+            border: 2px dashed var(--secondary);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            min-height: 80px;
+        }
+
+        .order-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--secondary);
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .order-items {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 1.2rem;
+        }
+
+        #burger-plate {
+            height: 250px;
+            background: #eee;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 8px solid #ddd;
+            overflow-y: auto;
+        }
+
+        .ingredient {
+            width: 80%;
+            height: 20px;
+            margin: 2px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            color: white;
+            font-weight: bold;
+            animation: dropIn 0.2s ease-out;
+        }
+
+        @keyframes dropIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-ing {
+            padding: 15px 5px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s, background 0.2s;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .btn-ing:active { transform: scale(0.95); }
+
+        /* Ingredient Colors */
+        .bun-bottom { background: #d35400; }
+        .bun-top { background: #e67e22; }
+        .meat { background: #6d4c41; }
+        .cheese { background: #f1c40f; color: #333; }
+        .lettuce { background: #2ecc71; }
+        .tomato { background: #e74c3c; }
+
+        .action-btns {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-main {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        #serve-btn { background: var(--success); color: white; }
+        #trash-btn { background: var(--danger); color: white; }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 20px;
+            z-index: 10;
+        }
+
+        .hidden { display: none !important; }
+
+        .message-box {
+            position: fixed;
+            top: 20px;
+            padding: 15px 30px;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            z-index: 100;
+            transition: opacity 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="header">
+            <div class="stat">Skor: <span id="score">0</span></div>
+            <div class="stat">Waktu: <span id="timer">30</span>s</div>
+        </div>
+
+        <div id="order-display">
+            <div class="order-title">Pesanan Pelanggan:</div>
+            <div class="order-items" id="current-order">
+                <!-- Pesanan muncul di sini -->
+            </div>
+        </div>
+
+        <div id="burger-plate">
+            <!-- Bahan burger muncul di sini -->
+        </div>
+
+        <div class="controls">
+            <button class="btn-ing bun-bottom" onclick="addIngredient('Roti Bawah', 'bun-bottom')">Roti Bawah</button>
+            <button class="btn-ing meat" onclick="addIngredient('Daging', 'meat')">Daging</button>
+            <button class="btn-ing cheese" onclick="addIngredient('Keju', 'cheese')">Keju</button>
+            <button class="btn-ing lettuce" onclick="addIngredient('Selada', 'lettuce')">Selada</button>
+            <button class="btn-ing tomato" onclick="addIngredient('Tomat', 'tomato')">Tomat</button>
+            <button class="btn-ing bun-top" onclick="addIngredient('Roti Atas', 'bun-top')">Roti Atas</button>
+        </div>
+
+        <div class="action-btns">
+            <button id="trash-btn" class="btn-main" onclick="clearPlate()">Buang</button>
+            <button id="serve-btn" class="btn-main" onclick="serveOrder()">Sajikan!</button>
+        </div>
+
+        <div id="overlay">
+            <h1 id="overlay-title">Dapur Cepat</h1>
+            <p id="overlay-desc">Sajikan burger sebanyak mungkin dalam 30 detik!</p>
+            <button class="btn-main" style="background: var(--primary); color: white; max-width: 200px;" onclick="startGame()">Mulai Masak!</button>
+        </div>
+    </div>
+
+    <div id="toast" class="message-box hidden"></div>
+
+    <script>
+        const ingredients = ['Roti Bawah', 'Daging', 'Keju', 'Selada', 'Tomat', 'Roti Atas'];
+        let currentOrder = [];
+        let playerBurger = [];
+        let score = 0;
+        let timeLeft = 30;
+        let gameActive = false;
+        let timerId = null;
+
+        const plateEl = document.getElementById('burger-plate');
+        const orderEl = document.getElementById('current-order');
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const overlay = document.getElementById('overlay');
+        const toast = document.getElementById('toast');
+
+        function startGame() {
+            score = 0;
+            timeLeft = 30;
+            gameActive = true;
+            scoreEl.innerText = score;
+            timerEl.innerText = timeLeft;
+            overlay.classList.add('hidden');
+            clearPlate();
+            generateNewOrder();
+            
+            if(timerId) clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function generateNewOrder() {
+            // Burger selalu dimulai dengan roti bawah dan diakhiri roti atas
+            const middleCount = Math.floor(Math.random() * 3) + 1; // 1-3 bahan tengah
+            const middleOptions = ['Daging', 'Keju', 'Selada', 'Tomat'];
+            
+            currentOrder = ['Roti Bawah'];
+            for(let i=0; i<middleCount; i++) {
+                currentOrder.push(middleOptions[Math.floor(Math.random() * middleOptions.length)]);
+            }
+            currentOrder.push('Roti Atas');
+
+            renderOrder();
+        }
+
+        function renderOrder() {
+            orderEl.innerHTML = currentOrder.map(item => `<span>${item}</span>`).join(' ➔ ');
+        }
+
+        function addIngredient(name, className) {
+            if (!gameActive) return;
+            
+            playerBurger.push(name);
+            const div = document.createElement('div');
+            div.className = `ingredient ${className}`;
+            div.innerText = name;
+            plateEl.appendChild(div);
+            
+            // Auto-scroll ke bawah saat bahan ditambahkan
+            plateEl.scrollTop = plateEl.scrollHeight;
+        }
+
+        function clearPlate() {
+            playerBurger = [];
+            plateEl.innerHTML = '';
+        }
+
+        function serveOrder() {
+            if (!gameActive) return;
+
+            const isCorrect = JSON.stringify(currentOrder) === JSON.stringify(playerBurger);
+
+            if (isCorrect) {
+                score += 10;
+                scoreEl.innerText = score;
+                showToast("Sempurna! +10", "#27ae60");
+                generateNewOrder();
+                clearPlate();
+            } else {
+                showToast("Salah Resep!", "#e74c3c");
+                clearPlate();
+            }
+        }
+
+        function showToast(msg, color) {
+            toast.innerText = msg;
+            toast.style.background = color;
+            toast.classList.remove('hidden');
+            toast.style.opacity = '1';
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerId);
+            document.getElementById('overlay-title').innerText = "Waktu Habis!";
+            document.getElementById('overlay-desc').innerText = `Skor Akhir Kamu: ${score}`;
+            document.getElementById('overlay').querySelector('button').innerText = "Main Lagi";
+            overlay.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
